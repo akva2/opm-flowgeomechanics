@@ -23,7 +23,7 @@ set (opm-flowgeomechanics_DEPS
   "C99"
   # Various runtime library enhancements
   "Boost 1.44.0
-    COMPONENTS date_time system unit_test_framework REQUIRED"
+    COMPONENTS date_time system unit_test_framework iostreams REQUIRED"
   # DUNE prerequisites
   "dune-common REQUIRED"
   "dune-istl REQUIRED"

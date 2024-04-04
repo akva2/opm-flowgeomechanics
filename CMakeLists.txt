@@ -15,7 +15,7 @@
 ###########################################################################
 
 # Mandatory call to project
-project(opm-flowgeomechanics C CXX)
+project(opm-flowgeomechanics C CXX CUDA)
 
 cmake_minimum_required(VERSION 3.15)
 
@@ -100,7 +100,7 @@ macro (config_hook)
 		add_definitions(-DFMT_HEADER_ONLY)
 		list(APPEND EXTRA_INCLUDES SYSTEM ${PROJECT_SOURCE_DIR}/external/fmtlib/include)
 	endif()
-	include_directories(${EXTRA_INCLUDES})
+	include_directories(${EXTRA_INCLUDES} ${CUDA_TOOLKIT_INCLUDE})
 
 	if(USE_TRACY_PROFILER AND Tracy_FOUND)
 		set(USE_TRACY 1)
