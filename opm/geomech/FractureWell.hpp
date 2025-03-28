@@ -48,7 +48,7 @@ public:
     void writemulti(double time) const;
     void resetWriters();
     int reservoirCell(int wellcell) const {return reservoir_cells_[wellcell];};
-    Dune::FieldVector<double,6> reservoirStress(int wellcell) const{return reservoir_stress_[wellcell];};
+    auto reservoirStress(int wellcell) const { return reservoir_stress_[wellcell]; };
 private:
     std::string outputprefix_;
     std::string casename_;
@@ -58,7 +58,7 @@ private:
     // should probably be separated for easier testing
     std::vector<int> reservoir_cells_;
     // reservoir data
-    std::vector<Dune::FieldVector<double,6>> reservoir_stress_;
+    std::vector<Opm::SymmTensor<double>> reservoir_stress_;
     std::vector<double> reservoir_pressure_;
     std::vector<double> reservoir_temperature_;
     // well data

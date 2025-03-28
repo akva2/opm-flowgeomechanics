@@ -50,7 +50,7 @@ namespace Opm{
         enum { dim = GridView::dimension };
         enum { dimWorld = GridView::dimensionworld };
         using Toolbox = MathToolbox<Evaluation>;
-        using SymTensor = Dune::FieldVector<double,6>;
+        using SymTensor = SymmTensor<Scalar>;
         using GeomechModel = EclGeoMechModel<TypeTag>;
         EclProblemGeoMech(Simulator& simulator):
             FlowProblemBlackoil<TypeTag>(simulator),
@@ -84,7 +84,7 @@ namespace Opm{
             VtkGeoMechModule<TypeTag>::registerParameters();
             FlowLinearSolverParametersGeoMech::registerParameters<TypeTag>();
             Parameters::Register<Parameters::FractureParamFile>("json file defining fracture setting");
-	    Opm::Parameters::SetDefault<Opm::Parameters::EnableOpmRstFile>(true);
+            Opm::Parameters::SetDefault<Opm::Parameters::EnableOpmRstFile>(true);
 	    Opm::Parameters::SetDefault<Opm::Parameters::EnableVtkOutput>(true);
 	    Opm::Parameters::SetDefault<Opm::Parameters::ThreadsPerProcess>(1);
 	    Opm::Parameters::SetDefault<Opm::Parameters::EnableAsyncVtkOutput>(false);
@@ -177,13 +177,10 @@ namespace Opm{
                             const auto& region = equilRegionData[cellIdx];//cartesianIndexMapper.cartesianIndex(cellIdx)];
                             assert(region <= stressequil.size());
                             if(region == recnum){
-                                Dune::FieldVector<double, 6> initstress;
-                                initstress[0] = STRESSXX +  STRESSXXGRAD*(center[2] - datum_depth);
-                                initstress[1] = STRESSYY +  STRESSYYGRAD*(center[2] - datum_depth);
-                                initstress[2] = STRESSZZ +  STRESSZZGRAD*(center[2] - datum_depth);
-                                initstress[3] = 0.0;
-                                initstress[4] = 0.0;
-                                initstress[5] = 0.0;
+                                SymTensor initstress;
+                                initstress[VoigtIndex::XX] = STRESSXX +  STRESSXXGRAD*(center[2] - datum_depth);
+                                initstress[VoigtIndex::YY] = STRESSYY +  STRESSYYGRAD*(center[2] - datum_depth);
+                                initstress[VoigtIndex::ZZ] = STRESSZZ +  STRESSZZGRAD*(center[2] - datum_depth);
                                 // NB share stress not set to zero
                                 // we operate with stress = C \grad d + \grad d^T in the matematics
                                 initstress_[cellIdx] = initstress;
@@ -395,7 +392,7 @@ namespace Opm{
             return bc_nodes_;
         }
 
-        Dune::FieldVector<double,6> stress(size_t globalIdx) const{
+        SymTensor stress(size_t globalIdx) const{
             return geomechModel_.stress(globalIdx);
         }
         // double getFieldProps(const std::string& field, unsigned globalIdx) const{

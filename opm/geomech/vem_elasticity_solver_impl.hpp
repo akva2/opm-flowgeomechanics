@@ -58,16 +58,18 @@ namespace Elasticity {
 //       }
 //   }
 // }
-  IMPL_FUNC(void,assignToVoigt(Dune::BlockVector< Dune::FieldVector<double,6> >& voigt_stress, const Dune::BlockVector< Dune::FieldVector<double,1> >& vemstress)){
+  IMPL_FUNC(void,assignToVoigt(Dune::BlockVector<Opm::SymmTensor<double>>& voigt_stress,
+                              const Dune::BlockVector< Dune::FieldVector<double,1> >& vemstress)){
     // This is used in flow!!!
     for (size_t i = 0; i < voigt_stress.size(); ++i) {
+                constexpr auto& ind = Opm::SymmTensor<double>::unique_indices;
                 for (size_t k = 0; k < 3; ++k) {
-		  voigt_stress[i][k] = vemstress[i * 6 + k];
+                  voigt_stress[i][ind[k]] = vemstress[i * 6 + k];
                 }
 		// transforming from xx,yy,zz,xy,xz,yz ordring to voigt i.e. xx,yy,zz,zy,zx,xy
-		voigt_stress[i][3] = vemstress[i * 6 + 4]; 
-		voigt_stress[i][5] = vemstress[i * 6 + 3];
-		voigt_stress[i][4] = vemstress[i * 6 + 5];
+                voigt_stress[i][Opm::VoigtIndex::YZ] = vemstress[i * 6 + 4];
+                voigt_stress[i][Opm::VoigtIndex::XY] = vemstress[i * 6 + 3];
+                voigt_stress[i][Opm::VoigtIndex::XZ] = vemstress[i * 6 + 5];
     }
   }
   IMPL_FUNC(void,assignToVoigtSymMat(Dune::BlockVector< Dune::FieldVector<double,6> >& voigt_stress, const std::vector< std::array<double,6> >& vemstress)){
@@ -109,7 +111,8 @@ namespace Elasticity {
                         dispall[i] = dispalldune[i]; // fieldvector<double,1> can be converted to double
                     }
                 } else {
-                    dispall = this->u;
+                    //dispall = this->u;
+                    std::copy(this->u.begin(), this->u.end(), dispall.begin());
                 }
             }
     }

@@ -7,6 +7,8 @@
 #include <dune/grid/common/entity.hh>
 #include <dune/foamgrid/foamgrid.hh>
 #include <dune/grid/common/mcmgmapper.hh>
+#include <opm/simulators/utils/SymmTensor.hpp>
+
 namespace ddm
 {
 template <class Element>
@@ -71,7 +73,7 @@ TDDispFS(const Dune::FieldVector<double, 3>& obs,
     return disp;
 }
 template <class Element>
-const Dune::FieldVector<double, 6>
+Opm::SymmTensor<double>
 TDStrainFS(const Dune::FieldVector<double, 3>& obs,
            const Element& elem,
            const Dune::FieldVector<double, 3>& slip,
@@ -81,23 +83,23 @@ TDStrainFS(const Dune::FieldVector<double, 3>& obs,
     Real3 obs_tmp = make3(obs[0], obs[1], obs[2]);
     Real3 slip_tmp = make3(slip[0], slip[1], slip[2]);
     Real6 strain_tmp = strain_fs(obs_tmp, tri, slip_tmp, nu);
-    Dune::FieldVector<double, 6> strain;
-    strain[0] = strain_tmp.x;
-    strain[1] = strain_tmp.y;
-    strain[2] = strain_tmp.z;
-    strain[3] = strain_tmp.a;
-    strain[4] = strain_tmp.b;
-    strain[5] = strain_tmp.c;
+    Opm::SymmTensor<double> strain;
+    strain[Opm::VoigtIndex::XX] = strain_tmp.x;
+    strain[Opm::VoigtIndex::YY] = strain_tmp.y;
+    strain[Opm::VoigtIndex::ZZ] = strain_tmp.z;
+    strain[Opm::VoigtIndex::YZ] = strain_tmp.a;
+    strain[Opm::VoigtIndex::XZ] = strain_tmp.b;
+    strain[Opm::VoigtIndex::XY] = strain_tmp.c;
     return strain;
 }
 
 double traceSymTensor(const Dune::FieldVector<double,6> symtensor);
 
-Dune::FieldMatrix<double,3,3> symTensor2Matrix(const Dune::FieldVector<double,6> symtensor);
+Dune::FieldMatrix<double,3,3> symTensor2Matrix(const Opm::SymmTensor<double>& symtensor);
 
 // compute the stress tensor (6 components) from the strain tensor (6 components)
-Dune::FieldVector<double,6>
-strainToStress(const double E,const double nu,const Dune::FieldVector<double,6> strain);
+Opm::SymmTensor<double>
+strainToStress(const double E,const double nu, const Opm::SymmTensor<double>& strain);
 
 double
 tractionSymTensor(const Dune::FieldVector<double,6> symtensor, Dune::FieldVector<double,3> normal);
@@ -105,7 +107,7 @@ tractionSymTensor(const Dune::FieldVector<double,6> symtensor, Dune::FieldVector
 //assembleMatrix(Dune::DynamicMatrix<Dune::FieldMatrix<double,1,1>>& matrix, const double E, const double nu, const Dune::FoamGrid<2, 3>& grid)
 void assembleMatrix(Dune::DynamicMatrix<double>& matrix, const double E, const double nu, const Dune::FoamGrid<2, 3>& grid);
 
-Dune::FieldVector<double, 6>
+Opm::SymmTensor<double>
 strain(const Dune::FieldVector<double, 3>& obs,
        const Dune::BlockVector<Dune::FieldVector<double, 3>>& slips,
        const Dune::FoamGrid<2, 3>& grid,

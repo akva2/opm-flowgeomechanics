@@ -1,5 +1,6 @@
 #ifndef OPM_ECLPROBLEM_GEOMECH_MODEL_HH
 #define OPM_ECLPROBLEM_GEOMECH_MODEL_HH
+
 #include <opm/models/discretization/common/baseauxiliarymodule.hh>
 #include <opm/material/densead/Evaluation.hpp>
 #include <opm/material/densead/Math.hpp>
@@ -11,7 +12,9 @@
 #include <opm/geomech/FlowGeomechLinearSolverParameters.hpp>
 #include <opm/geomech/FractureModel.hpp>
 #include <opm/simulators/linalg/WriteSystemMatrixHelper.hpp>
+#include <opm/simulators/utils/VoigtArray.hpp>
 //#include <opm/geomech/ElasticitySolverUpscale.hpp>
+
 namespace Opm{
     template<typename TypeTag>
     class EclGeoMechModel : public BaseAuxiliaryModule<TypeTag>
@@ -30,7 +33,7 @@ namespace Opm{
         using ElementContext = GetPropType<TypeTag, Properties::ElementContext>;
         enum { waterPhaseIdx = FluidSystem::waterPhaseIdx };
         using Toolbox = MathToolbox<Evaluation>;
-        using SymTensor = Dune::FieldVector<double,6>;
+        using SymTensor = SymmTensor<Scalar>;
     public:
         EclGeoMechModel(Simulator& simulator):
             //           Parent(simulator)
@@ -334,9 +337,9 @@ namespace Opm{
             std::fill(celldisplacement_.begin(),celldisplacement_.end(),0.0);
             //stress_.resize(numDof);
             linstress_.resize(numDof);
-            std::fill(linstress_.begin(),linstress_.end(),0.0);
+            linstress_ = 0.0;
             strain_.resize(numDof);
-            std::fill(strain_.begin(),strain_.end(),0.0);
+            strain_ = 0.0;
             const auto& gv = simulator_.vanguard().grid().leafGridView();
             displacement_.resize(gv.indexSet().size(3));
         };
@@ -378,22 +381,21 @@ namespace Opm{
         }
 
         const SymTensor delstress(size_t globalIdx) const{
-	  Dune::FieldVector<double,6> delStress = this->effstress(globalIdx);
-	  double effPress = this->mechPotentialForce(globalIdx);
-	  for(int i=0; i < 3; ++i){
+          auto delStress = this->effstress(globalIdx);
+          double effPress = this->mechPotentialForce(globalIdx);
+          for (const auto i : SymTensor::diag_indices) {
 	    delStress[i] += effPress;
-	    
 	  }
 	  return delStress;  
         }
 
-        const SymTensor linstress(size_t globalIdx) const{
+        SymTensor linstress(size_t globalIdx) const{
 	  return linstress_[globalIdx];
         }
 
-        const SymTensor effstress(size_t globalIdx) const{
+        SymTensor effstress(size_t globalIdx) const{
 	  // make stress in with positive with compression
-	  return -1.0*linstress_[globalIdx];
+          return -1.0 * linstress_[globalIdx];
         }
 
         const SymTensor strain(size_t globalIdx,bool with_fracture = false) const{
@@ -412,10 +414,10 @@ namespace Opm{
         }   
 
         const SymTensor stress(size_t globalIdx,bool with_fracture = false) const{
-            Dune::FieldVector<double,6> effStress = this->effstress(globalIdx);
+            auto effStress = this->effstress(globalIdx);
             effStress += simulator_.problem().initStress(globalIdx);
             double effPress = this->mechPotentialForce(globalIdx);
-            for(int i=0; i < 3; ++i){
+            for (const auto i : {VoigtIndex::XX, VoigtIndex::YY, VoigtIndex::ZZ}) {
                 effStress[i] += effPress;
 
             }
@@ -443,12 +445,12 @@ namespace Opm{
 	   const auto& fs = iq.fluidState();
 	   const auto& press = Toolbox::value(fs.pressure(waterPhaseIdx));
 	   //
-            Dune::FieldVector<double,6> fracStress = this->stress(globalIdx);
+            auto fracStress = this->stress(globalIdx);
             // effStress += simulator_.problem().initStress(globalIdx);
             // double effPress = this->mechPotentialTempForce(globalIdx);
             // effPress += mechPotentialPressForceFracture_[globalIdx];
 	    // effPress -= press;
-            for(int i=0; i < 3; ++i){
+            for (const auto i : SymTensor::diag_indices) {
                 fracStress[i] -= press;
             }
             return fracStress;
@@ -526,8 +528,8 @@ namespace Opm{
         Dune::BlockVector<Dune::FieldVector<double,3> > celldisplacement_;
         Dune::BlockVector<Dune::FieldVector<double,3> > displacement_;
         //Dune::BlockVector<Dune::FieldVector<double,6> > stress_;//NB is also stored in esolver
-        Dune::BlockVector<Dune::FieldVector<double,6> > linstress_;//NB is also stored in esolver
-        Dune::BlockVector<Dune::FieldVector<double,6> > strain_;
+        Dune::BlockVector<Opm::SymmTensor<double>> linstress_;//NB is also stored in esolver
+        Dune::BlockVector<Opm::SymmTensor<double>> strain_;
         //Dune::BCRSMatrix<Dune::FieldMatrix<double,1,1> > A_;
         Opm::Elasticity::VemElasticitySolver<Grid> elacticitysolver_;
         //

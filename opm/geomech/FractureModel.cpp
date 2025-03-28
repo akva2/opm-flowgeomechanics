@@ -111,24 +111,22 @@ namespace Opm{
         }
     }
     // probably this should be collected in one loop
-    Dune::FieldVector<double,6> FractureModel::stress(Dune::FieldVector<double,3> obs) const{
-        Dune::FieldVector<double,6> stress;
+    Opm::SymmTensor<double> FractureModel::stress(Dune::FieldVector<double,3> obs) const{
+        Opm::SymmTensor<double> stress;
         for(size_t i=0; i < wells_.size(); ++i){
             const std::vector<Fracture>& fractures = well_fractures_[i];
             for(size_t j=0; j < fractures.size(); ++j){
-                Dune::FieldVector<double,6> tmp = fractures[j].stress(obs);
-                stress += tmp;
+                stress += fractures[j].stress(obs);
             }
         }
         return stress;
     }
-    Dune::FieldVector<double,6> FractureModel::strain(Dune::FieldVector<double,3> obs) const{
-        Dune::FieldVector<double,6> strain;
+    Opm::SymmTensor<double> FractureModel::strain(Dune::FieldVector<double,3> obs) const{
+        Opm::SymmTensor<double> strain;
         for(size_t i=0; i < wells_.size(); ++i){
             const std::vector<Fracture>& fractures = well_fractures_[i];
             for(size_t j=0; j < fractures.size(); ++j){
-                Dune::FieldVector<double,6> tmp = fractures[j].strain(obs);
-                strain += tmp;
+                strain += fractures[j].strain(obs);
             }
         }
         return strain;

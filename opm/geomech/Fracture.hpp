@@ -22,6 +22,7 @@
 */
 #ifndef OPM_FRACTURE_MODEL_HH
 #define OPM_FRACTURE_MODEL_HH
+
 #include <cmath>
 #include <functional>
 #include <iostream>
@@ -47,6 +48,7 @@
 #include <opm/models/utils/propertysystem.hh>
 #include <opm/simulators/linalg/FlexibleSolver.hpp>
 #include <opm/simulators/linalg/PropertyTree.hpp>
+#include <opm/simulators/utils/SymmTensor.hpp>
 // #include <opm/models/utils/parametersystem.hh>
 #include <opm/material/fluidsystems/BlackOilFluidSystem.hpp>
 #include <dune/istl/matrixmarket.hh>
@@ -135,9 +137,9 @@ public:
             } else {
                 // probably outside reservoir set all to zero
                 double stressval = 0;
-                reservoir_stress_[i][0] = stressval;
-                reservoir_stress_[i][1] = stressval;
-                reservoir_stress_[i][2] = stressval; //???
+                reservoir_stress_[i][Opm::VoigtIndex::XX] = stressval;
+                reservoir_stress_[i][Opm::VoigtIndex::YY] = stressval;
+                reservoir_stress_[i][Opm::VoigtIndex::ZZ] = stressval; //???
                 reservoir_pressure_[i] = 0.0;
                 reservoir_mobility_[i] = 0.0;
                 reservoir_perm_[i] = 0.0;
@@ -166,8 +168,8 @@ public:
     std::vector<double> leakOfRate() const;
     double injectionPressure() const;
     void setPerfPressure(double perfpressure){perf_pressure_ = perfpressure;}
-    Dune::FieldVector<double, 6> stress(Dune::FieldVector<double, 3> obs) const;
-    Dune::FieldVector<double, 6> strain(Dune::FieldVector<double, 3> obs) const;
+    Opm::SymmTensor<double> stress(Dune::FieldVector<double, 3> obs) const;
+    Opm::SymmTensor<double> strain(Dune::FieldVector<double, 3> obs) const;
     Dune::FieldVector<double, 3> disp(Dune::FieldVector<double, 3> obs) const;  
 private:
 
@@ -259,7 +261,7 @@ private:
     std::vector<double> reservoir_mobility_;
     std::vector<double> reservoir_dist_;
     std::vector<double> reservoir_pressure_;
-    std::vector<Dune::FieldVector<double, 6>> reservoir_stress_;
+    std::vector<Opm::SymmTensor<double>> reservoir_stress_;
 
     // only for radom access need to be updater after trid change
     Dune::BlockVector<Dune::FieldVector<double, 3>> cell_normals_;

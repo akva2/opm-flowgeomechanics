@@ -183,19 +183,17 @@ Dune::FieldVector<double, 3> Fracture::disp(Dune::FieldVector<double, 3> obs) co
     return disp;
 }
 
-Dune::FieldVector<double, 6> Fracture::strain(Dune::FieldVector<double, 3> obs) const{
+Opm::SymmTensor<double> Fracture::strain(Dune::FieldVector<double, 3> obs) const{
     // for now use full slip in interface even we only calculate normal slip
     Dune::BlockVector<Dune::FieldVector<double, 3>> slips = all_slips();
-    Dune::FieldVector<double, 6> strain = ddm::strain(obs, slips, *grid_, E_, nu_);
-    return strain;
+    return ddm::strain(obs, slips, *grid_, E_, nu_);
 }
 
-Dune::FieldVector<double, 6> Fracture::stress(Dune::FieldVector<double, 3> obs) const{
+Opm::SymmTensor<double> Fracture::stress(Dune::FieldVector<double, 3> obs) const{
     // for now use full slip in interface even we only calculate normal slip
     Dune::BlockVector<Dune::FieldVector<double, 3>> slips = all_slips();
-    Dune::FieldVector<double, 6> strain = ddm::strain(obs, slips, *grid_, E_, nu_);
-    Dune::FieldVector<double, 6> stress = ddm::strainToStress(E_, nu_, strain);
-    return stress;
+    const Opm::SymmTensor<double> strain = ddm::strain(obs, slips, *grid_, E_, nu_);
+    return ddm::strainToStress(E_, nu_, strain);
 }
 
 std::string
@@ -399,7 +397,7 @@ void Fracture::writemulti(double time) const
         fracture_width[i] = fracture_width_[i][0];
         fracture_pressure[i] = fracture_pressure_[i][0];
         reservoir_cells[i] = reservoir_cells_[i];// only converts to double
-        reservoir_traction[i] = ddm::tractionSymTensor(reservoir_stress_[i],cell_normals_[i]);
+        reservoir_traction[i] = reservoir_stress_[i].traction(cell_normals_[i]);
     }
 
     for(size_t i=0; i < numFractureCells(); ++i){
@@ -630,7 +628,7 @@ void Fracture::updateReservoirProperties()
     reservoir_pressure_.resize(nc, 100.0e5);
     reservoir_stress_.resize(nc);
     for (size_t i = 0; i != nc; ++i)
-      reservoir_stress_[i] = Dune::FieldVector<double, 6> {0, 0, 0, 0, 0, 0};
+        reservoir_stress_[i].reset();
     
     nu_ = 0.25; 
     E_ = 1e9;
@@ -1297,7 +1295,7 @@ Fracture::assemblePressure()
 
 double Fracture::normalFractureTraction(size_t eIdx) const
 {
-  return ddm::tractionSymTensor(reservoir_stress_[eIdx], cell_normals_[eIdx]);
+  return reservoir_stress_[eIdx].traction(cell_normals_[eIdx]);
 }
   
 void Fracture::normalFractureTraction(Dune::BlockVector<Dune::FieldVector<double, 1>>& traction,

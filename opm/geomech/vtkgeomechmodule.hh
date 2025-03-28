@@ -35,6 +35,7 @@
 //#include <opm/models/utils/parametersystem.hh>
 #include <opm/models/blackoil/blackoilproperties.hh>
 
+#include <opm/simulators/utils/SymmTensor.hpp>
 
 #include <dune/common/fvector.hh>
 
@@ -80,7 +81,7 @@ namespace Opm {
         using VectorBuffer = typename ParentType::VectorBuffer;
         using TensorBuffer = typename ParentType::TensorBuffer;
         using Tensor = Dune::DynamicMatrix<double>;
-        using SymTensor = Dune::FieldVector<double,6>;
+        using SymTensor = Opm::SymmTensor<double>;
     public:
         VtkGeoMechModule(const Simulator& simulator)
             : ParentType(simulator)
@@ -120,13 +121,14 @@ namespace Opm {
      *        an element
      */
         void setTensor(Tensor& tensor,const SymTensor& symtensor) const{
+                constexpr auto& ind = SymTensor::unique_indices;
                 for(int i=0; i< 3; ++i){
-                    tensor[i][i] = symtensor[i];
+                    tensor[i][i] = symtensor[ind[i]];
                 }
                 // voit notation converion
-                tensor[0][1] = symtensor[5];//xy
-                tensor[0][2] = symtensor[4];//xz
-                tensor[1][2] = symtensor[3];//yz
+                tensor[0][1] = symtensor[Opm::VoigtIndex::XY];//xy
+                tensor[0][2] = symtensor[Opm::VoigtIndex::XZ];//xz
+                tensor[1][2] = symtensor[Opm::VoigtIndex::YZ];//yz
                 // fix symmetry of tensor
                 for(int i=0; i< 3; ++i){
                     for(int j=0; j < 3; ++j){

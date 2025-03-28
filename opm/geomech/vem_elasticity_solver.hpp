@@ -48,6 +48,9 @@
 #include <opm/simulators/linalg/FlexibleSolver.hpp>
 #include <opm/geomech/DuneCommunicationHelpers.hpp>
 //#include <opm/simulators/linalg/FlexibleSolver_impl.hpp>
+
+#include <opm/simulators/utils/SymmTensor.hpp>
+
 namespace Opm {
 namespace Elasticity {
 
@@ -377,12 +380,13 @@ class VemElasticitySolver
     void calculateStress();// bool precalculated);
 
     //const std::vector<std::array<double,6>>& stress(){return stress_;}
-    const Dune::BlockVector<Dune::FieldVector<ctype,6>>& stress() const{return stress_;}
-    const Dune::BlockVector<Dune::FieldVector<ctype,6>>& strain() const{return strain_;}
+    const auto& stress() const{ return stress_; }
+    const auto& strain() const{ return strain_; }
 
 private:
   void expandDisp(std::vector<double>& dispall,bool expand);
-  void assignToVoigt(Dune::BlockVector< Dune::FieldVector<double,6> >& voigt_stress, const Dune::BlockVector< Dune::FieldVector<double,1> >& vemstress);
+  void assignToVoigt(Dune::BlockVector<Opm::SymmTensor<double>>& voigt_stress,
+                     const Dune::BlockVector< Dune::FieldVector<double,1> >& vemstress);
   void assignToVoigtSymMat(Dune::BlockVector< Dune::FieldVector<double,6> >& voigt_stress, const std::vector< std::array<double,6> >& vemstress);
     using AbstractSolverType = Dune::InverseOperator<Vector, Vector>;
     using AbstractOperatorType = Dune::AssembledLinearOperator<Matrix, Vector, Vector>;
@@ -418,8 +422,8 @@ private:
     std::vector<double> body_force_;//= set_body_force(num_cells, bfcase);
     std::tuple<int, std::vector<int>, std::vector<double>> dirichlet_; //set_dirichlet(coords, dircase);
 
-    Dune::BlockVector<Dune::FieldVector<ctype,6>> stress_;
-    Dune::BlockVector<Dune::FieldVector<ctype,6>> strain_;
+    Dune::BlockVector<Opm::SymmTensor<ctype>> stress_;
+    Dune::BlockVector<Opm::SymmTensor<ctype>> strain_;
     Matrix stressmat_; // from all dofs (not eliminating bc) to cell
     Matrix strainmat_;
     Matrix divmat_;   // from cell pressure to active dofs

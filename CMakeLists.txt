@@ -161,6 +161,8 @@ add_library(fracture OBJECT
 set(CMAKE_PROJECT_NAME "${PROJECT_NAME}")
 add_custom_target(opm-flowgeomechanics_prepare)
 
+target_link_libraries(fracture ${opm-simulators_LIBRARIES})
+
 # opm_add_test(flow_experimental
 #   ONLY_COMPILE
 #   ALWAYS_ENABLE
